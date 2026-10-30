@@ -1282,6 +1282,100 @@ CONTAINS
   ! ----------------------------------------------------------------------
 
   !>
+  !> @brief Build CUMULWC, the compact copy of CUMULW used by W3SDS4.
+  !>
+  !> @details CUMULW(IS2,IS) depends only on IK, IK2 and ITH2-ITH (see
+  !>  INSIN4), so it is copied into CUMULWC(ITH2-ITH,IK2,IK): about
+  !>  0.7 MB instead of NSPEC*NSPEC. Values are copied, not recomputed,
+  !>  and every entry is checked against CUMULW, so results are unchanged.
+  !>  Called by W3IOGR for the current grid once CUMULW is set, outside
+  !>  any threaded region; each grid has its own CUMULWC.
+  !>
+  !> @author D. Worthen
+  !> @date   30-Oct-2026
+  !>
+  SUBROUTINE INIT_CUMULWC
+    !/
+    !/                  +-----------------------------------+
+    !/                  | WAVEWATCH III           NOAA/NCEP |
+    !/                  |                        FORTRAN 90 |
+    !/                  | Last update :         30-Oct-2026 |
+    !/                  +-----------------------------------+
+    !/
+    !/    30-Oct-2026 : Origination.
+    !/
+    !  1. Purpose :
+    !
+    !     Build the compact table CUMULWC(ITH2-ITH,IK2,IK) from CUMULW for
+    !     the current grid, and check it against CUMULW.
+    !
+    !  5. Called by :
+    !
+    !      Name      Type  Module   Description
+    !     ----------------------------------------------------------------
+    !      W3IOGR    Subr. W3IOGRMD Model definition file I/O.
+    !     ----------------------------------------------------------------
+    !
+    !  9. Switches :
+    !
+    !     !/S  Enable subroutine tracing.
+    !
+    ! 10. Source code :
+    !
+    !/ ------------------------------------------------------------------- /
+    USE W3GDATMD, ONLY: NK, NTH, CUMULW, CUMULWC
+    USE W3ODATMD, ONLY: NDSE
+    USE W3SERVMD, ONLY: EXTCDE
+#ifdef W3_S
+    USE W3SERVMD, ONLY: STRACE
+#endif
+    !/
+    IMPLICIT NONE
+    !/
+#ifdef W3_S
+    INTEGER, SAVE           :: IENT = 0
+#endif
+    INTEGER                 :: IK, IK2, ITH, ITH2, NMISMATCH
+    !/
+#ifdef W3_S
+    CALL STRACE (IENT, 'INIT_CUMULWC')
+#endif
+    !
+    CUMULWC(:,:,:) = 0.
+    DO IK=1,NK
+      DO IK2=1,NK
+        DO ITH=1,NTH
+          DO ITH2=1,NTH
+            CUMULWC(ITH2-ITH,IK2,IK) = CUMULW(ITH2+(IK2-1)*NTH,ITH+(IK-1)*NTH)
+          END DO
+        END DO
+      END DO
+    END DO
+    !
+    ! Check that every CUMULW entry is reproduced by the compact table
+    !
+    NMISMATCH = 0
+    DO IK=1,NK
+      DO IK2=1,NK
+        DO ITH=1,NTH
+          DO ITH2=1,NTH
+            IF (CUMULWC(ITH2-ITH,IK2,IK) .NE. CUMULW(ITH2+(IK2-1)*NTH,ITH+(IK-1)*NTH)) &
+                 NMISMATCH = NMISMATCH + 1
+          END DO
+        END DO
+      END DO
+    END DO
+    IF (NMISMATCH .GT. 0) THEN
+      WRITE (NDSE,*) 'INIT_CUMULWC: CUMULW is not a function of ITH2-ITH only, mismatches = ', NMISMATCH
+      CALL EXTCDE ( 1 )
+    END IF
+    !/
+    !/ End of INIT_CUMULWC ----------------------------------------------- /
+    !/
+  END SUBROUTINE INIT_CUMULWC
+  ! ----------------------------------------------------------------------
+
+  !>
   !> @brief To generate friction velocity table TAUT(TAUW,U10)=SQRT(TAU).
   !>
   !> @author F. Ardhuin
@@ -2122,12 +2216,11 @@ CONTAINS
          SSDSC, SIG, SSDSP, ECOS, ESIN, DTH, AAIRGB,       &
          SSDSDTH, SSDSBM, AAIRCMIN, IKTAB, DCKI,           &
          SATINDICES, SATWEIGHTS, CUMULW, NKHS, NKD, &
-         NDTAB, QBI, DSIP, SSDSBRF1,XFR
+         NDTAB, QBI, DSIP, SSDSBRF1,XFR, CUMULWC
 #ifdef W3_IG1
     USE W3GDATMD, ONLY: IGPARS
 #endif
-    USE W3ODATMD, ONLY: FLOGRD, NDSE
-    USE W3SERVMD, ONLY: EXTCDE
+    USE W3ODATMD, ONLY: FLOGRD
 #ifdef W3_S
     USE W3SERVMD, ONLY: STRACE
 #endif
@@ -2188,10 +2281,6 @@ CONTAINS
     REAL                    :: TSTR, TMAX, DT, T, MFT, DIRFORCUM
     REAL                    :: PB(NSPEC), PB2(NSPEC), BRM12(NK), BTOVER
     REAL                    :: KO, LMODULATION(NTH)
-    ! Compact copy of CUMULW for the cumulative effect, built on first use.
-    ! Index order: (ITH2-ITH, IK2, IK). Assumes a single ST4 grid (IMOD).
-    REAL, ALLOCATABLE, SAVE :: CUMULWC(:,:,:)
-    INTEGER                 :: ITH2, NMISMATCH
     !/
     !/ ------------------------------------------------------------------- /
     !/
@@ -2532,42 +2621,10 @@ CONTAINS
     !/ ------------------------------------------------------------------- /
     !
     !
-    ! CUMULW(IS2,IS) depends only on IK, IK2 and ITH2-ITH (see INSIN4).
-    ! On first use, copy it into CUMULWC(ITH2-ITH,IK2,IK). For a given IS,
-    ! the slice CUMULWC(1-ITH:NTH-ITH,IK2,IK) then holds the same values, in
-    ! the same order, as CUMULW(IS2+1:IS2+NTH,IS), but the whole table is
-    ! ~0.7 MB instead of NSPEC*NSPEC. Values are copied, not recomputed,
-    ! and checked against CUMULW, so results are unchanged.
-    !
-    IF (SSDSC(3).LT.0 .AND. .NOT. ALLOCATED(CUMULWC)) THEN
-      ALLOCATE(CUMULWC(1-NTH:NTH-1,NK,NK))
-      CUMULWC = 0.
-      DO IK=1,NK
-        DO IK2=1,NK
-          DO ITH=1,NTH
-            DO ITH2=1,NTH
-              CUMULWC(ITH2-ITH,IK2,IK) = CUMULW(ITH2+(IK2-1)*NTH,ITH+(IK-1)*NTH)
-            END DO
-          END DO
-        END DO
-      END DO
-      ! Check that every CUMULW entry is reproduced by the compact table
-      NMISMATCH = 0
-      DO IK=1,NK
-        DO IK2=1,NK
-          DO ITH=1,NTH
-            DO ITH2=1,NTH
-              IF (CUMULWC(ITH2-ITH,IK2,IK) .NE. CUMULW(ITH2+(IK2-1)*NTH,ITH+(IK-1)*NTH)) &
-                   NMISMATCH = NMISMATCH + 1
-            END DO
-          END DO
-        END DO
-      END DO
-      IF (NMISMATCH .GT. 0) THEN
-        WRITE (NDSE,*) 'W3SDS4: CUMULW is not a function of ITH2-ITH only, mismatches = ', NMISMATCH
-        CALL EXTCDE ( 1 )
-      END IF
-    END IF
+    ! The cumulative effect uses CUMULWC, the compact copy of CUMULW built
+    ! per grid by INIT_CUMULWC when the grid is read: for a given IS, the
+    ! slice CUMULWC(1-ITH:NTH-ITH,IK2,IK) holds the same values, in the same
+    ! order, as CUMULW(IS2+1:IS2+NTH,IS).
     !
     ! loop over spectrum
     !
