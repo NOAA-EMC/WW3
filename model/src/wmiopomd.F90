@@ -760,6 +760,10 @@ CONTAINS
     INTEGER, SAVE           :: IENT = 0
 #endif
     REAL, POINTER           :: SPEC(:,:)
+    REAL, POINTER           :: SPCO_UNIFIED(:,:), DPO_UNIFIED(:)
+    REAL, POINTER           :: WAO_UNIFIED(:), WDO_UNIFIED(:), ASO_UNIFIED(:)
+    REAL, POINTER           :: CAO_UNIFIED(:), CDO_UNIFIED(:), ICEO_UNIFIED(:)
+    REAL, POINTER           :: ICEFO_UNIFIED(:), ICEHO_UNIFIED(:)
 #ifdef W3_MPI
     REAL, POINTER           :: SPCR(:,:), DPR(:), WAR(:),      &
          WDR(:), ASR(:), CAR(:), CDR(:)
@@ -862,18 +866,30 @@ CONTAINS
         WRITE (MDST,9017) J
 #endif
         !
+
+        SPCO_UNIFIED  => OUTPTS(0)%OUT2%SPCO
+        DPO_UNIFIED   => OUTPTS(0)%OUT2%DPO
+        WAO_UNIFIED   => OUTPTS(0)%OUT2%WAO
+        WDO_UNIFIED   => OUTPTS(0)%OUT2%WDO
+        ASO_UNIFIED   => OUTPTS(0)%OUT2%ASO
+        CAO_UNIFIED   => OUTPTS(0)%OUT2%CAO
+        CDO_UNIFIED   => OUTPTS(0)%OUT2%CDO
+        ICEO_UNIFIED  => OUTPTS(0)%OUT2%ICEO
+        ICEFO_UNIFIED => OUTPTS(0)%OUT2%ICEFO
+        ICEHO_UNIFIED => OUTPTS(0)%OUT2%ICEHO
+
         DO I=1, NOPTS
-          II     = UPTMAP(I)
-          OUTPTS(0)%OUT2%SPCO(:,II)  = SPEC(:,I)
-          OUTPTS(0)%OUT2%DPO(II)     = DPO(I)
-          OUTPTS(0)%OUT2%WAO(II)     = WAO(I)
-          OUTPTS(0)%OUT2%WDO(II)     = WDO(I)
-          OUTPTS(0)%OUT2%ASO(II)     = ASO(I)
-          OUTPTS(0)%OUT2%CAO(II)     = CAO(I)
-          OUTPTS(0)%OUT2%CDO(II)     = CDO(I)
-          OUTPTS(0)%OUT2%ICEO(II)    = ICEO(I)
-          OUTPTS(0)%OUT2%ICEFO(II)   = ICEFO(I)
-          OUTPTS(0)%OUT2%ICEHO(II)   = ICEHO(I)
+          II                 = UPTMAP(I)
+          SPCO_UNIFIED(:,II) = SPEC(:,I)
+          DPO_UNIFIED(II)    = DPO(I)
+          WAO_UNIFIED(II)    = WAO(I)
+          WDO_UNIFIED(II)    = WDO(I)
+          ASO_UNIFIED(II)    = ASO(I)
+          CAO_UNIFIED(II)    = CAO(I)
+          CDO_UNIFIED(II)    = CDO(I)
+          ICEO_UNIFIED(II)   = ICEO(I)
+          ICEFO_UNIFIED(II)  = ICEFO(I)
+          ICEHO_UNIFIED(II)  = ICEHO(I)
         END DO
         !
         IF ( RESPEC(0,J) ) DEALLOCATE ( SPEC )
