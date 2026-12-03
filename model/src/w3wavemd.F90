@@ -1129,13 +1129,17 @@ CONTAINS
       DTRES  = 0.
       !
       ! Per-point work that is only needed on owned points (source terms,
-      ! intra-spectral propagation) loops to NSEAL_OWN. Under PDLIB the ghost
-      ! nodes np+1:npa are refreshed from their owners by the halo exchange at
-      ! the start of the next propagation call, so their values are not used.
+      ! intra-spectral propagation) loops to NSEAL_OWN. This is only done for
+      ! the PDLIB block solvers (EXPTOTAL, IMPTOTAL): they refresh the ghost
+      ! nodes np+1:npa from their owners by a halo exchange before using them,
+      ! so the ghost values are not used. The per-bin solvers (EXPFSN,
+      ! EXPFSPSI, EXPFSFCT) read the ghost values in their first sub-step,
+      ! before their halo exchange, so they need the ghosts computed too.
       !
       NSEAL_OWN = NSEAL
 #ifdef W3_PDLIB
-      IF ( LPDLIB .AND. GTYPE .EQ. UNGTYPE ) NSEAL_OWN = NSEAL - NG
+      IF ( LPDLIB .AND. GTYPE .EQ. UNGTYPE .AND. (FSTOTALEXP .OR. FSTOTALIMP) ) &
+           NSEAL_OWN = NSEAL - NG
 #endif
 
       !
