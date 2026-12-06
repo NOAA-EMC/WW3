@@ -324,7 +324,7 @@ CONTAINS
     USE W3ODATMD, ONLY: NRQRS, NBLKRS, RSBLKS, IRQRS, IRQRSS,  &
          VAAUX
     USE W3ADATMD, ONLY: MPI_COMM_WCMP
-    USE mpi_f08 
+    USE mpi_f08
 #endif
     !/
 #if defined(W3_T) || defined(W3_MPI)
@@ -340,6 +340,7 @@ CONTAINS
     USE w3adatmd, ONLY : USSHX, USSHY
 #ifdef W3_PDLIB
     USE PDLIB_FIELD_VEC
+    USE yowNodepool, only: ng
 #endif
 #ifdef W3_S
     USE W3SERVMD, ONLY: STRACE
@@ -377,6 +378,7 @@ CONTAINS
 #ifdef W3_MPI
     INTEGER                 :: IERR_MPI, IH, IB, ISEA0, ISEAN, &
          NRQ, NSEAL_MIN, IP
+    INTEGER                 :: NSEAL_OWN   ! local sea points this rank owns (excludes PDLIB ghost nodes)
 #endif
     INTEGER(KIND=8)         :: RPOS
 #ifdef W3_MPI
@@ -682,7 +684,17 @@ CONTAINS
         !
         IF ( .NOT.IOSFLG .OR. (NAPROC.EQ.1.AND.NAPRST.EQ.1) ) THEN
 #ifdef W3_MPI
-          DO JSEA=1, NSEAL
+          !
+          ! Each task writes its own points. Under PDLIB on an unstructured
+          ! grid, write owned points only (local 1:NSEAL-NG): ghost copies
+          ! (np+1:npa) may be out of date after the source terms, and would
+          ! overwrite the owner's record depending on the order of the writes.
+          !
+          NSEAL_OWN = NSEAL
+#ifdef W3_PDLIB
+          IF ( LPDLIB .AND. GTYPE .EQ. UNGTYPE ) NSEAL_OWN = NSEAL - NG
+#endif
+          DO JSEA=1, NSEAL_OWN
             CALL INIT_GET_ISEA(ISEA, JSEA)
             NREC   = ISEA + 2
             RPOS  = 1_8 + LRECL*(NREC-1_8)
@@ -897,6 +909,12 @@ CONTAINS
     IF ( WRITE ) THEN
       !
       IF (TYPE.EQ.'FULL') THEN
+        !
+#ifdef W3_PDLIB
+        ! UST, USTDIR, ASF and FPIS from the owner of each point
+        ! (the IRQRS gather is skipped under PDLIB)
+        IF (LPDLIB) CALL UNST_PDLIB_GATHER_RESTART_FIELDS
+#endif
         !
         IF ( IAPROC .EQ. NAPRST ) THEN
           !
