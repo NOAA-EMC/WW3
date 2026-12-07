@@ -283,7 +283,7 @@ CONTAINS
     USE W3SRC4MD, ONLY: INSIN4, TAUT, TAUHFT, TAUHFT2, &
          DELU, DELTAUW, DELUST, &
          DELALP, DELTAIL, &
-         DIKCUMUL
+         DIKCUMUL, INIT_CUMULWC
 #endif
 #ifdef W3_NL1
     USE W3SNL1MD, ONLY: INSNL1, INSNLGQM
@@ -1624,6 +1624,8 @@ CONTAINS
         END IF
       END IF
     END IF
+    ! Compact copy of CUMULW for W3SDS4, for this grid
+    CALL INIT_CUMULWC
 #endif
     !
 #ifdef W3_ST6
