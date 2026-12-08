@@ -19,7 +19,7 @@ MODULE W3SRC2MD
   !/                  | WAVEWATCH III           NOAA/NCEP |
   !/                  |           H. L. Tolman            |
   !/                  |                        FORTRAN 90 |
-  !/                  | Last update :         29-May-2009 |
+  !/                  | Last update :         08-Dec-2026 |
   !/                  +-----------------------------------+
   !/
   !/    04-Feb-2000 : Upgrade to FORTRAN 90               ( version 2.00 )
@@ -27,6 +27,7 @@ MODULE W3SRC2MD
   !/    03-Jul-2006 : Extract stress computation.         ( version 3.09 )
   !/    13-Apr-2007 : EMEAN in W3SPR2 par list.           ( version 3.11 )
   !/    29-May-2009 : Preparing distribution version.     ( version 3.14 )
+  !/    08-Dec-2026 : FPIMIN as lower limit in W3SPR2.    ( version 7.14 )
   !/
   !/    Copyright 2009 National Weather Service (NWS),
   !/       National Oceanic and Atmospheric Administration.  All rights
@@ -120,7 +121,7 @@ CONTAINS
   !>
   !> @author H. L. Tolman
   !> @author D. Chalikov
-  !> @date   13-Apr-2007
+  !> @date   08-Dec-2026
   !>
   SUBROUTINE W3SPR2 (A, CG, WN, DEPTH, FPI, U, USTAR,             &
        EMEAN, FMEAN, WNMEAN, AMAX, ALFA, FP )
@@ -130,7 +131,7 @@ CONTAINS
     !/                  |           H. L. Tolman            |
     !/                  |            D.Chalikov             |
     !/                  |                        FORTRAN 90 |
-    !/                  | Last update :         13-Apr-2007 |
+    !/                  | Last update :         08-Dec-2026 |
     !/                  +-----------------------------------+
     !/
     !/    06-Dec-1996 : Final version 1.18 / FORTRAN 77 version.
@@ -139,6 +140,7 @@ CONTAINS
     !/    21-Dec-2004 : Multiple model version.             ( version 3.06 )
     !/    03-Jul-2006 : Extract stress computation.         ( version 3.09 )
     !/    13-Apr-2007 : EMEAN in parameter list.            ( version 3.11 )
+    !/    08-Dec-2026 : FPIMIN as lower limit of FPISTR.    ( version 7.14 )
     !
     !  1. Purpose :
     !
@@ -188,6 +190,10 @@ CONTAINS
     !
     !  7. Remarks :
     !
+    !     - The nondimensional input peak frequency FPISTR is limited by
+    !       FPIMIN, as in W3SIN2 and W3SDS2 (before 08-Dec-2026 the
+    !       constant 0.008 was used here).
+    !
     !  8. Structure :
     !
     !     See source code.
@@ -202,7 +208,7 @@ CONTAINS
     !/ ------------------------------------------------------------------- /
     USE CONSTANTS
     USE W3GDATMD, ONLY: NK, NTH, DTH, SIG, DDEN, FTE, FTF, FTWN,    &
-         NITTIN, ZWIND, CINXSI
+         NITTIN, ZWIND, CINXSI, FPIMIN
 #ifdef W3_T
     USE W3ODATMD, ONLY: NDST
 #endif
@@ -277,7 +283,7 @@ CONTAINS
     !
     ! 4.  Estimate peak frequency from FPI ------------------------------- *
     !
-    FPISTR = MAX ( 0.008 , FPI * UST / GRAV )
+    FPISTR = MAX ( FPIMIN , FPI * UST / GRAV )
     FP     = ( 3.6E-4 + 0.92*FPISTR - 6.3E-10/FPISTR**3 )/UST*GRAV
     FP     = FP * TPIINV
     !
