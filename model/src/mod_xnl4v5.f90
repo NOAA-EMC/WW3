@@ -4199,6 +4199,7 @@ implicit none
 !      10/06/2003  Conversion to new indexing and lumping debugged
 !      11/06/2003  Call to subroutine Q_SYMMETRY added
 !      04/07/2025  Remove labelled statements
+!      08/12/2026  Straight locus for |q| < EPS_Q, as in Q_CMPLOCUS
 !
 !  1. Purpose:
 !
@@ -4267,7 +4268,7 @@ call q_stack('+q_modify')
 !  initialisations
 !
 zero  = 0.
-q_eps = 1.e-5
+q_eps = eps_q
 itest = iq_test
 !
 ! itest = 1   ! set local test level for test purposes
@@ -4376,7 +4377,7 @@ else
 ! Compute characteristics of locus for special case q=0
 !------------------------------------------------------------------------------
 !
-  if(abs(q)<1.e-5) then
+  if(abs(q)<q_eps) then
     call z_intp1(sold,x2_loc,snew,x2_mod,nold,nnew,ierr)
     if(ierr > 0) write(luq_err,*) 'Z_INTP1 x_loc, ierr=',ierr
     jerr = jerr + ierr
