@@ -501,6 +501,7 @@ implicit none
 !     13/06/2003   Test parameters moved to Q_SETCONFIG
 !     04/09/2003   Routine Q_SETVERSION added
 !     04/07/2025   Remove labelled statements
+!     08/12/2026   SQRTG set from the gravity of the host model
 !
 !  1. Purpose:
 !
@@ -604,6 +605,7 @@ lastquadfile = 'quad?????.bqf' ! Initialize name of last retrieved quad file
 !  and store them in quad data area
 !
 q_grav    = x_grav        ! gravitational acceleration
+sqrtg     = sqrt(q_grav)  ! square root of the gravity of the host model
 qf_tail   = pftail        ! Power of parametric spectral tail
 iq_type   = iquad         ! Type of method to compute transfer
 iq_interp = 1             ! apply bi-linear interpolation
@@ -7521,6 +7523,7 @@ real function xc_hh(w1x0,w1y0,w2x0,w2y0,w3x0,w3y0,z4x,z4y,h)
 !------------------------------------------------------------------------------
 !
 !  factor EPS included
+!  gravity of the host model (Q_GRAV) instead of 9.81 (08/12/2026)
 !
 implicit none
 !
@@ -7546,7 +7549,7 @@ real eps
       data pi4/0.785398163/
 !
 eps = 1.e-20
-g = 9.81
+g = q_grav
 !
 z4x = z4x
 z4y = z4y
@@ -7569,7 +7572,7 @@ z4y = z4y
       z3=0.
       z4=0.
       z5=0.
-      g=9.81
+      g=q_grav
       gsq=g*g
 
       s1=1.
