@@ -33,6 +33,13 @@ Please provide a short summary of this PR, which will be used during _Squash and
 - [ ] Checked the [checklist for a developer submitting to develop](https://github.com/NOAA-EMC/WW3/wiki/Code-Management#checklist-for-a-developer-submitting-to-develop). 
 - [ ] If a version number update is required, checked the [updating version number](https://github.com/NOAA-EMC/WW3/wiki/Code-Management#checklist-for-updating-version-number) checklist. 
 - [ ] If a new feature was added, a regression test for testing the new feature is added. 
+
+### Generative AI Transparency 
+
+Transparency in the use of generative AI is required by NOAA policy. Was GenAI used in this work?
+- [ ] No.
+- [ ] Yes. [Generative AI tool (insert name, if any)] was used to assist with developing this code and the PR author has reviewed the code. 
+     - [ ] The code has been reviewed, edited, and validated by NWS staff. (Note: If the code has not yet been reviewed by NWS staff, leave unchecked, and OMD CMs will review as part of the PR review process.)
  
 ### Testing
 
