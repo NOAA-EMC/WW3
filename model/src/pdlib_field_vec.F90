@@ -1484,7 +1484,7 @@ CONTAINS
             NREQ = NREQ + 1
             I1 = ROFFSET(IPROC)*TheSize + 1
             I2 = (ROFFSET(IPROC) + RCOUNT(IPROC))*TheSize
-            CALL MPI_IRECV(RBUF(I1:I2),RCOUNT(IPROC)*TheSize,MPI_REAL, IPROC-1, 37, MPI_COMM_WAVE, RREQ(NREQ), ierr)
+            CALL MPI_IRECV(RBUF(I1),RCOUNT(IPROC)*TheSize,MPI_REAL, IPROC-1, 37, MPI_COMM_WAVE, RREQ(NREQ), ierr)
           END IF
         END DO
         CALL MPI_WAITALL(NREQ, RREQ, RSTAT, ierr)
