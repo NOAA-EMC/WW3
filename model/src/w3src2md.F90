@@ -19,7 +19,7 @@ MODULE W3SRC2MD
   !/                  | WAVEWATCH III           NOAA/NCEP |
   !/                  |           H. L. Tolman            |
   !/                  |                        FORTRAN 90 |
-  !/                  | Last update :         29-May-2009 |
+  !/                  | Last update :         08-Dec-2026 |
   !/                  +-----------------------------------+
   !/
   !/    04-Feb-2000 : Upgrade to FORTRAN 90               ( version 2.00 )
@@ -27,6 +27,7 @@ MODULE W3SRC2MD
   !/    03-Jul-2006 : Extract stress computation.         ( version 3.09 )
   !/    13-Apr-2007 : EMEAN in W3SPR2 par list.           ( version 3.11 )
   !/    29-May-2009 : Preparing distribution version.     ( version 3.14 )
+  !/    08-Dec-2026 : Lower limit of IKHW in W3SDS2.      ( version 7.14 )
   !/
   !/    Copyright 2009 National Weather Service (NWS),
   !/       National Oceanic and Atmospheric Administration.  All rights
@@ -577,7 +578,7 @@ CONTAINS
   !> @param[out] S     Source term (1-D version).
   !> @param[out] D     Diagonal term of derivative (1-D version).
   !>
-  !> @author H. L. Tolman  @date 21-Feb-2004
+  !> @author H. L. Tolman  @date 08-Dec-2026
   !>
   SUBROUTINE W3SDS2 (A, CG, K, FPI, USTAR, ALFA, S, D)
     !/
@@ -585,13 +586,14 @@ CONTAINS
     !/                  | WAVEWATCH III           NOAA/NCEP |
     !/                  |           H. L. Tolman            |
     !/                  |                        FORTRAN 90 |
-    !/                  | Last update :         21-Feb-2004 |
+    !/                  | Last update :         08-Dec-2026 |
     !/                  +-----------------------------------+
     !/
     !/    12-Jun-1996 : Final FORTRAN 77                    ( version 1.18 )
     !/    04-Feb-2000 : Upgrade to FORTRAN 90               ( version 2.00 )
     !/    23-Apr-2002 : Erick Rogers' fix                   ( version 2.19 )
     !/    21-Feb-2004 : Multiple model version.             ( version 3.06 )
+    !/    08-Dec-2026 : Lower limit of IKHW.                ( version 7.14 )
     !/
     !  1. Purpose :
     !
@@ -636,6 +638,13 @@ CONTAINS
     !  6. Error messages :
     !
     !  7. Remarks :
+    !
+    !     - The frequency index IKHW of the mixing scale FHW = XFH*FPI has
+    !       the lower limit 1. For FHW below the lower edge of the first
+    !       frequency band (SIG(1)/SQRT(XFR)), the mixing scale includes
+    !       the full spectrum (before 08-Dec-2026 IKHW was 0 or negative,
+    !       and the arrays were addressed out of bounds). Results for
+    !       IKHW >= 1 are unchanged.
     !
     !  8. Structure :
     !
@@ -709,7 +718,7 @@ CONTAINS
     ! 1.a HW
     !
     FHW    = XFH*FPI
-    XHW    = FACTI2 + FACTI1*LOG(FHW)
+    XHW    = MAX ( 0.5 , FACTI2 + FACTI1*LOG(FHW) )
     IKHW   = MIN ( NK , INT ( XHW + 0.5 ) )
     DO IK=IKHW, NK
       EBD(IK) = 0.
