@@ -19,7 +19,7 @@ MODULE W3SRC2MD
   !/                  | WAVEWATCH III           NOAA/NCEP |
   !/                  |           H. L. Tolman            |
   !/                  |                        FORTRAN 90 |
-  !/                  | Last update :         29-May-2009 |
+  !/                  | Last update :         08-Dec-2026 |
   !/                  +-----------------------------------+
   !/
   !/    04-Feb-2000 : Upgrade to FORTRAN 90               ( version 2.00 )
@@ -27,6 +27,7 @@ MODULE W3SRC2MD
   !/    03-Jul-2006 : Extract stress computation.         ( version 3.09 )
   !/    13-Apr-2007 : EMEAN in W3SPR2 par list.           ( version 3.11 )
   !/    29-May-2009 : Preparing distribution version.     ( version 3.14 )
+  !/    08-Dec-2026 : Edge values of beta table in W3SIN2.( version 7.14 )
   !/
   !/    Copyright 2009 National Weather Service (NWS),
   !/       National Oceanic and Atmospheric Administration.  All rights
@@ -303,7 +304,7 @@ CONTAINS
   !>
   !> @author H. L. Tolman
   !> @author D. Chalikov
-  !> @date   21-Feb-2004
+  !> @date   08-Dec-2026
   !>
   SUBROUTINE W3SIN2 ( A, CG, K, U, UDIR, CD, Z0, FPI, S, D )
     !/
@@ -312,12 +313,13 @@ CONTAINS
     !/                  |           H. L. Tolman            |
     !/                  |            D.Chalikov             |
     !/                  |                        FORTRAN 90 |
-    !/                  | Last update :         21-Feb-2004 |
+    !/                  | Last update :         08-Dec-2026 |
     !/                  +-----------------------------------+
     !/
     !/    14-Jan-1997 : Final FORTRAN 77                    ( version 1.18 )
     !/    04-Feb-2000 : Upgrade to FORTRAN 90               ( version 2.00 )
     !/    21-Feb-2004 : Multiple model version.             ( version 3.06 )
+    !/    08-Dec-2026 : Edge values of the beta table.      ( version 7.14 )
     !/
     !  1. Purpose :
     !
@@ -369,6 +371,16 @@ CONTAINS
     !       given by ZWIND.
     !     - Abs(cos) > 0.0087 to asure continuity in beta. Corresponds
     !       to shift of up to half a degree.
+    !     - Outside the range of the table BETATB (nondimensional
+    !       frequency OMA outside -SIGAMX to SIGAMX+DSIGA, drag
+    !       coefficient CLAM outside DDRAG to DRAGMX+DDRAG), beta is the
+    !       value at the edge of the table. The table coordinates are
+    !       limited before the indices and the interpolation factors are
+    !       computed (before 08-Dec-2026 the factors were computed from
+    !       the unlimited coordinates, giving beta one table increment
+    !       too high for CLAM < DDRAG, and a sawtooth between the last two
+    !       table values beyond the upper edges). Inside the table range
+    !       the results are unchanged.
     !
     !  8. Structure :
     !
@@ -422,6 +434,7 @@ CONTAINS
 #endif
     REAL                    :: COSU, SINU, COSFAC, LAMBDA, ULAM,    &
          CLAM, OMA, M0, M1, RD1, RD2, BETA,   &
+         XOMA, XCL,                           &
          FACLN1, FACLN2, USTAR, TRANS, FPISTR,&
          FP1STR, FP1, SIN1A(NK)
     REAL, PARAMETER         :: TRANSF = 0.75
@@ -461,13 +474,15 @@ CONTAINS
       ULAM   = FACLN1 * ( LOG(LAMBDA) - FACLN2 )
       CLAM   = CD * ( U / ULAM )**2
       OMA    = K(IS) * ULAM * COSFAC / SIG2(IS)
-      IOMA   = INT ( OMA/DSIGA ) +                                  &
-           MIN ( 0 , INT ( SIGN ( -1.1 , OMA ) ) )
-      ICL    = INT ( CLAM/DDRAG )
-      RD1    = OMA/DSIGA - REAL(IOMA)
-      RD2    = CLAM/DDRAG - REAL(ICL)
+      XOMA   = MAX ( -REAL(NRSIGA) , MIN ( REAL(NRSIGA+1) , OMA/DSIGA ) )
+      XCL    = MAX ( 1. , MIN ( REAL(NRDRAG+1) , CLAM/DDRAG ) )
+      IOMA   = INT ( XOMA ) +                                       &
+           MIN ( 0 , INT ( SIGN ( -1.1 , XOMA ) ) )
+      ICL    = INT ( XCL )
       IOMA   = MAX ( -NRSIGA , MIN ( NRSIGA , IOMA ) )
       ICL    = MAX ( 1 , MIN ( NRDRAG , ICL ) )
+      RD1    = XOMA - REAL(IOMA)
+      RD2    = XCL - REAL(ICL)
       BETA   = (1.-RD1) * (1.-RD2) * BETATB( IOMA , ICL )           &
            +    RD1   * (1.-RD2) * BETATB(IOMA+1, ICL )           &
            + (1.-RD1) *    RD2   * BETATB( IOMA ,ICL+1)           &
