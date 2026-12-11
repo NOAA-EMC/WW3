@@ -26,7 +26,7 @@ usage ()
   Required:
     model_dir : path to model dir of WW3 source
   Optional:
-    compiler : intel (default) or gnu
+    compiler : oneapi (default) or gnu
 EOF
 }
 
@@ -38,7 +38,7 @@ EOF
     then
       compiler="$1"; shift
     else
-      compiler='intel'
+      compiler='oneapi'
     fi
   else
     usage
@@ -72,7 +72,7 @@ EOF
   if [ $ishera ]
   then
     batchq='slurm'
-    if [ $compiler = "intel" ]
+    if [ $compiler = "oneapi" ]
     then
       spackstackpath='/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.2.1/install/modulefiles/Core'
       spackstackpath2='/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.2.1/install/modulefiles/intel-oneapi-mpi/2021.13-sbi3u54/gcc/13.3.0'
@@ -97,7 +97,7 @@ EOF
     fi
   elif [ $isorion ]
   then
-    if [ $compiler = "intel" ]
+    if [ $compiler = "oneapi" ]
     then
       batchq='slurm'
       spackstackpath='/apps/contrib/spack-stack/spack-stack-2.1.1/envs/ue-oneapi-2025.3.1/modules/Core'
@@ -113,7 +113,7 @@ EOF
   elif [ $ishercules ]
   then
     batchq='slurm'
-    if [ $compiler = "intel" ]
+    if [ $compiler = "oneapi" ]
     then
       spackstackpath='/apps/contrib/spack-stack/spack-stack-2.1.1/envs/ue-oneapi-2025.3.1/modules/Core'
       spackstackpath2='/apps/contrib/spack-stack/modulefiles'
@@ -135,7 +135,7 @@ EOF
   elif [ $isursa ]
   then
     batchq='slurm'
-    if [ $compiler = "intel" ]
+    if [ $compiler = "oneapi" ]
     then
       spackstackpath='/contrib/spack-stack/spack-stack-2.1.1/envs/ue-oneapi-2025.3.1/modules/Core'
       modcomp='stack-intel-oneapi-compilers/2025.3.1'
@@ -242,7 +242,7 @@ EOF
   echo "  module load $modesmf"                             >> matrix.head
   echo "  module load $modscotch"                           >> matrix.head
   echo "  export METIS_PATH=${metispath}"                   >> matrix.head
-  if [ "$compiler" = "intel" ]; then
+  if [ "$compiler" = "oneapi" ]; then
     echo '  export CC=mpiicx'                               >> matrix.head
     echo '  export CXX=mpiicpx'                             >> matrix.head
     echo '  export FC=mpiifx'                               >> matrix.head
