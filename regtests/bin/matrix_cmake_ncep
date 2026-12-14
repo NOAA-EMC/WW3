@@ -26,7 +26,7 @@ usage ()
   Required:
     model_dir : path to model dir of WW3 source
   Optional:
-    compiler : intel (default) or gnu
+    compiler : oneapi (default) or gnu
 EOF
 }
 
@@ -38,7 +38,7 @@ EOF
     then
       compiler="$1"; shift
     else
-      compiler='intel'
+      compiler='oneapi'
     fi
   else
     usage
@@ -53,15 +53,15 @@ EOF
 # Module Versions from spack-stack that are common for all platforms
   modnetcdfc='netcdf-c/4.9.2'
   modnetcdff='netcdf-fortran/4.6.1'
-  modjasper='jasper/2.0.32'
+  modjasper='jasper/4.2.4'
   modzlib='zlib/1.2.13'
   modpng='libpng/1.6.37'
-  modhdf5='hdf5/1.14.3'
-  modbacio='bacio/2.4.1'
+  modhdf5='hdf5/1.14.5'
+  modbacio='bacio/2.6.0'
   modg2='g2/3.5.1'
-  modw3emc='w3emc/2.10.0'
+  modw3emc='w3emc/2.13.0'
   modesmf='esmf/8.8.0'
-  modscotch='scotch/7.0.4'
+  modscotch='scotch/7.0.10'
 
 # Set batchq queue, choose modules and other custom variables to fit system and
 # to define headers etc (default to original version if empty)
@@ -72,7 +72,7 @@ EOF
   if [ $ishera ]
   then
     batchq='slurm'
-    if [ $compiler = "intel" ]
+    if [ $compiler = "oneapi" ]
     then
       spackstackpath='/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.2.1/install/modulefiles/Core'
       spackstackpath2='/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.2.1/install/modulefiles/intel-oneapi-mpi/2021.13-sbi3u54/gcc/13.3.0'
@@ -97,15 +97,15 @@ EOF
     fi
   elif [ $isorion ]
   then
-    if [ $compiler = "intel" ]
+    if [ $compiler = "oneapi" ]
     then
       batchq='slurm'
-      spackstackpath='/apps/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.1.0/install/modulefiles/Core/'
-      spackstackpath2='/apps/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.1.0/install/modulefiles/intel-oneapi-mpi/2021.13-li242lf/gcc/12.2.0'
-      modcomp='stack-oneapi/2024.2.1'
-      modmpi='stack-intel-oneapi-mpi/2021.13'
-      metispath='/work/noaa/marine/Ming.Chen/apps/parmetis/parmetis_intel/orion/parmetis-4.0.3/install'
-      modcmake='cmake/3.27.9'
+      spackstackpath='/apps/contrib/spack-stack/spack-stack-2.1.1/envs/ue-oneapi-2025.3.1/modules/Core'
+      spackstackpath2='/apps/contrib/spack-stack/modulefiles'
+      modcomp='stack-intel-oneapi-compilers/2025.3.1'
+      modmpi='stack-intel-oneapi-mpi/2021.17'
+      metispath='/work3/noaa/marine/role-wave/orion/modules/parmetis/parmetis_intel/parmetis-4.0.3/install'
+      modcmake='cmake/3.31.8'
     else
       echo "Compiler $compiler not supported on orion"
       exit 1
@@ -113,22 +113,21 @@ EOF
   elif [ $ishercules ]
   then
     batchq='slurm'
-    if [ $compiler = "intel" ]
+    if [ $compiler = "oneapi" ]
     then
-      spackstackpath='/apps/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.1.0/install/modulefiles/Core'
-      spackstackpath2='/apps/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.1.0/install/modulefiles/intel-oneapi-mpi/2021.13-sqiixt7/gcc/13.3.0'
-      modcomp='stack-oneapi/2024.2.1'
-      modmpi='stack-intel-oneapi-mpi/2021.13'
-      metispath='/work/noaa/marine/Ming.Chen/apps/parmetis/parmetis_intel/hercules/parmetis-4.0.3/install'
-      modcmake='cmake/3.27.9'
+      spackstackpath='/apps/contrib/spack-stack/spack-stack-2.1.1/envs/ue-oneapi-2025.3.1/modules/Core'
+      spackstackpath2='/apps/contrib/spack-stack/modulefiles'
+      modcomp='stack-intel-oneapi-compilers/2025.3.1'
+      modmpi='stack-intel-oneapi-mpi/2021.17'
+      metispath='/work3/noaa/marine/role-wave/hercules/modules/parmetis/parmetis_intel/parmetis-4.0.3/install'
+      modcmake='cmake/3.31.8'
     elif [ $compiler = "gnu" ]
     then
-      spackstackpath='/apps/contrib/spack-stack/spack-stack-1.9.2/envs/ue-gcc-13.3.0/install/modulefiles/Core'
-      spackstackpath2='/apps/contrib/spack-stack/modulefiles'
-      modcomp='stack-gcc/13.3.0'
-      modmpi='stack-openmpi/4.1.6'
-      metispath='/work/noaa/marine/Ming.Chen/apps/parmetis/parmetis_gnu/hercules/parmetis-4.0.3/install'
-      modcmake='cmake/3.27.9'
+      spackstackpath='/apps/contrib/spack-stack/spack-stack-2.1.1/envs/ue-gcc-12.2.0/modules/Core'
+      modcomp='stack-gcc/12.2.0'
+      modmpi='stack-openmpi/4.1.4'
+      metispath='/work3/noaa/marine/role-wave/hercules/modules/parmetis/parmetis_gnu/parmetis-4.0.3/install'
+      modcmake='cmake/3.31.8'
     else
       echo "Compiler $compiler not supported on hercules"
       exit 1
@@ -136,21 +135,20 @@ EOF
   elif [ $isursa ]
   then
     batchq='slurm'
-    if [ $compiler = "intel" ]
+    if [ $compiler = "oneapi" ]
     then
-      spackstackpath='/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.2.1/install/modulefiles/Core'
-      spackstackpath2='/contrib/spack-stack/spack-stack-1.9.2/envs/ue-oneapi-2024.2.1/install/modulefiles/intel-oneapi-mpi/2021.13-haww6b3/gcc/12.4.0'
-      modcomp='stack-oneapi/2024.2.1'
-      modmpi='stack-intel-oneapi-mpi/2021.13'
-      metispath='/scratch4/NCEPDEV/marine/Ming.Chen/apps/parmetis/parmetis_intel/ursa/parmetis-4.0.3/install'
-      modcmake='cmake/3.27.9'
+      spackstackpath='/contrib/spack-stack/spack-stack-2.1.1/envs/ue-oneapi-2025.3.1/modules/Core'
+      modcomp='stack-intel-oneapi-compilers/2025.3.1'
+      modmpi='stack-intel-oneapi-mpi/2021.17'
+      metispath='/scratch3/NCEPDEV/marine/role.wave/modules/parmetis/parmetis_intel/parmetis-4.0.3/install'
+      modcmake='cmake/3.31.8'
     elif [ $compiler = "gnu" ]
     then
-      spackstackpath='/contrib/spack-stack/spack-stack-1.9.2/envs/ue-gcc-12.4.0/install/modulefiles/Core'
+      spackstackpath='/contrib/spack-stack/spack-stack-2.1.1/envs/ue-gcc-12.4.0/modules/Core'
       modcomp='stack-gcc/12.4.0'
       modmpi='stack-openmpi/4.1.6'
-      metispath='/scratch4/NCEPDEV/marine/Ming.Chen/apps/parmetis/parmetis_gnu/ursa/parmetis-4.0.3/install'
-      modcmake='cmake/3.27.9'
+      metispath='/scratch3/NCEPDEV/marine/role.wave/modules/parmetis/parmetis_gnu/parmetis-4.0.3/install'
+      modcmake='cmake/3.31.8'
     else
       echo "Compiler $compiler not supported on ursa"
       exit 1
@@ -244,6 +242,27 @@ EOF
   echo "  module load $modesmf"                             >> matrix.head
   echo "  module load $modscotch"                           >> matrix.head
   echo "  export METIS_PATH=${metispath}"                   >> matrix.head
+  if [ "$compiler" = "oneapi" ]; then
+    echo '  export CC=mpiicx'                               >> matrix.head
+    echo '  export CXX=mpiicpx'                             >> matrix.head
+    echo '  export FC=mpiifx'                               >> matrix.head
+    echo '  export I_MPI_CC=icx'                            >> matrix.head
+    echo '  export I_MPI_CXX=icpx'                          >> matrix.head
+    echo '  export I_MPI_FC=ifx'                            >> matrix.head
+  elif [ "$compiler" = "gnu" ]; then
+    echo '  export CC=mpicc'                                >> matrix.head
+    echo '  export CXX=mpic++'                              >> matrix.head
+    if [ -n "$ishercules" ]; then
+      echo '  export FC=mpif90'                             >> matrix.head
+    elif [ -n "$isursa" ]; then
+      echo '  export FC=mpifort'                            >> matrix.head
+      echo '  export MPI_CC=mpicc'                          >> matrix.head
+      echo '  export MPI_CXX=mpic++'                        >> matrix.head
+      echo '  export MPI_FC=mpifort'                        >> matrix.head
+    else
+      echo '  export FC=mpifort'                            >> matrix.head
+    fi
+  fi
   echo "  export path_build_root=$(dirname $main_dir)/regtests/buildmatrix" >> matrix.head
   echo '  [[ -d ${path_build_root} ]] && rm -rf ${path_build_root}'         >> matrix.head
   echo ' '
