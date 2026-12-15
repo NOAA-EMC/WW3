@@ -6,11 +6,12 @@ MODULE W3SLN1MD
   !/                  | WAVEWATCH III           NOAA/NCEP |
   !/                  |           H. L. Tolman            |
   !/                  |                        FORTRAN 90 |
-  !/                  | Last update :         29-May-2009 |
+  !/                  | Last update :         08-Dec-2026 |
   !/                  +-----------------------------------+
   !/
   !/    23-Jun-2006 : Origination.                        ( version 3.09 )
   !/    29-May-2009 : Preparing distribution version.     ( version 3.14 )
+  !/    08-Dec-2026 : No division by zero for USTAR = 0.  ( version 7.14 )
   !/
   !/    Copyright 2009 National Weather Service (NWS),
   !/       National Oceanic and Atmospheric Administration.  All rights
@@ -59,10 +60,11 @@ CONTAINS
     !/                  | WAVEWATCH III           NOAA/NCEP |
     !/                  |           H. L. Tolman            |
     !/                  |                        FORTRAN 90 |
-    !/                  | Last update :         23-Jun-2006 |
+    !/                  | Last update :         08-Dec-2026 |
     !/                  +-----------------------------------+
     !/
     !/    23-Jun-2006 : Origination.                        ( version 3.09 )
+    !/    08-Dec-2026 : No division by zero for USTAR = 0.  ( version 7.14 )
     !/
     !  1. Purpose :
     !
@@ -123,6 +125,16 @@ CONTAINS
     !
     !  7. Remarks :
     !
+    !     - USTAR is limited to USTMIN = 1.E-6 m/s in the Pierson-Moskowitz
+    !       part FF1 of the filter frequency only, to avoid a division by
+    !       zero (a floating point exception in debug builds) for
+    !       USTAR = 0. The amplitude FAC uses the actual USTAR, so that
+    !       the source term remains zero for USTAR = 0. As FF2 <= SIG(NK),
+    !       the filter frequency is 2*SIG(NK) for all USTAR < USTMIN as
+    !       before, provided that USTMIN <= FSPM*GRAV/(56*SIG(NK)) (about
+    !       2.8E-3 m/s for FSPM = 1 and SIG(NK) for 10 Hz). Results are
+    !       therefore unchanged.
+    !
     !  8. Structure :
     !
     !     See source code.
@@ -154,6 +166,7 @@ CONTAINS
     !/ Local parameters
     !/
     INTEGER                 :: ITH, IK
+    REAL, PARAMETER         :: USTMIN = 1.E-6
 #ifdef W3_S
     INTEGER, SAVE           :: IENT = 0
 #endif
@@ -180,7 +193,7 @@ CONTAINS
     END DO
     !
     FAC    = SLNC1 * USTAR**4
-    FF1    = FSPM * GRAV/(28.*USTAR)
+    FF1    = FSPM * GRAV/(28.*MAX(USTMIN,USTAR))
     FF2    = FSHF * MIN(SIG(NK),FHIGH)
     FFILT  = MIN ( MAX(FF1,FF2) , 2.*SIG(NK) )
     DO IK=1, NK
