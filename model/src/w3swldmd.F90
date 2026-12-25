@@ -334,8 +334,6 @@ CONTAINS
     USE CONSTANTS, ONLY: GRAV
     USE W3GDATMD,  ONLY: NK, NTH, NSPEC, SIG, DDEN, DTH
     USE W3GDATMD,  ONLY: SWL6CSTB1, SWL6B1, FTE, FTWN
-    USE W3ODATMD,  ONLY: NDSE
-    USE W3SERVMD,  ONLY: EXTCDE
 #ifdef W3_T6
     USE W3ODATMD,  ONLY: NDST
 #endif
@@ -355,8 +353,7 @@ CONTAINS
 #ifdef W3_S
     INTEGER, SAVE     :: IENT = 0
 #endif
-    INTEGER             :: IK, ITH
-    INTEGER, ALLOCATABLE, SAVE :: IKN(:)
+    INTEGER             :: IK
     REAL, DIMENSION(NK) :: ABAND, KMAX, ANAR, BN, AORB, DDIS
     REAL                :: K(NTH,NK), B1
     !/
@@ -367,15 +364,6 @@ CONTAINS
 #endif
     !
     !/ 0) --- Initialize parameters -------------------------------------- /
-    IF (.NOT.ALLOCATED(IKN)) THEN
-      IKN = IRANGE(1,NSPEC,NTH)            ! Index vector for array access, e.g.
-    !                                      ! in form of WN(1:NK) == WN2(IKN).
-    END IF
-    IF (SIZE(IKN).NE.NK) THEN
-       WRITE(NDSE,6001) SIZE(IKN), NK
-       CALL EXTCDE(2)
-    END IF
-    !
     ABAND = SUM(RESHAPE(A,(/ NTH,NK /)),1) ! action density as function of wavenumber
     DDIS  = 0.
     D     = 0.
@@ -417,8 +405,8 @@ CONTAINS
     END DO
     !
     !/ 3) --- Apply dissipation term of derivative to all directions ----- /
-    DO ITH = 1, NTH
-      D(IKN+(ITH-1)) = DDIS
+    DO IK = 1, NK
+      D((IK-1)*NTH+1:IK*NTH) = DDIS(IK)
     END DO
     !
     S = D * A
@@ -430,9 +418,6 @@ CONTAINS
     !  WRITE(*,*) ' '
     !  WRITE(*,*) ' SWL6_tot =',sum(SUM(RESHAPE(S,(/ NTH,NK /)),1)*DDEN/CG)
     !
-    !/
-6001 FORMAT (' *** WAVEWATCH III ERROR IN W3SWL6 : '/ &
-       '     INDEX ARRAY DIM MISMATCH SIZE(IKN)=',I4,' .NE. NK=',I4)
     !/
     !/ End of W3SWL6 ----------------------------------------------------- /
     !/
