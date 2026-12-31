@@ -501,6 +501,7 @@ implicit none
 !     13/06/2003   Test parameters moved to Q_SETCONFIG
 !     04/09/2003   Routine Q_SETVERSION added
 !     04/07/2025   Remove labelled statements
+!     08/12/2026   SQRTG set from the gravity of the host model
 !
 !  1. Purpose:
 !
@@ -604,6 +605,7 @@ lastquadfile = 'quad?????.bqf' ! Initialize name of last retrieved quad file
 !  and store them in quad data area
 !
 q_grav    = x_grav        ! gravitational acceleration
+sqrtg     = sqrt(q_grav)  ! square root of the gravity of the host model
 qf_tail   = pftail        ! Power of parametric spectral tail
 iq_type   = iquad         ! Type of method to compute transfer
 iq_interp = 1             ! apply bi-linear interpolation
@@ -4197,6 +4199,7 @@ implicit none
 !      10/06/2003  Conversion to new indexing and lumping debugged
 !      11/06/2003  Call to subroutine Q_SYMMETRY added
 !      04/07/2025  Remove labelled statements
+!      08/12/2026  Straight locus for |q| < EPS_Q, as in Q_CMPLOCUS
 !
 !  1. Purpose:
 !
@@ -4265,7 +4268,7 @@ call q_stack('+q_modify')
 !  initialisations
 !
 zero  = 0.
-q_eps = 1.e-5
+q_eps = eps_q
 itest = iq_test
 !
 ! itest = 1   ! set local test level for test purposes
@@ -4374,7 +4377,7 @@ else
 ! Compute characteristics of locus for special case q=0
 !------------------------------------------------------------------------------
 !
-  if(abs(q)<1.e-5) then
+  if(abs(q)<q_eps) then
     call z_intp1(sold,x2_loc,snew,x2_mod,nold,nnew,ierr)
     if(ierr > 0) write(luq_err,*) 'Z_INTP1 x_loc, ierr=',ierr
     jerr = jerr + ierr
@@ -7521,6 +7524,7 @@ real function xc_hh(w1x0,w1y0,w2x0,w2y0,w3x0,w3y0,z4x,z4y,h)
 !------------------------------------------------------------------------------
 !
 !  factor EPS included
+!  gravity of the host model (Q_GRAV) instead of 9.81 (08/12/2026)
 !
 implicit none
 !
@@ -7546,7 +7550,7 @@ real eps
       data pi4/0.785398163/
 !
 eps = 1.e-20
-g = 9.81
+g = q_grav
 !
 z4x = z4x
 z4y = z4y
@@ -7569,7 +7573,7 @@ z4y = z4y
       z3=0.
       z4=0.
       z5=0.
-      g=9.81
+      g=q_grav
       gsq=g*g
 
       s1=1.
